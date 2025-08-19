@@ -1,0 +1,205 @@
+import 'package:flutter/material.dart';
+
+void main() => runApp(ChildrenEducationApp());
+
+class ChildrenEducationApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Kids Educational Platform',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: HomePage(),
+    );
+  }
+}
+
+final List<Lesson> lessons = [
+  Lesson(
+    title: 'Alphabet Learning',
+    description: 'Learn the alphabet with fun animations.',
+    color: Colors.orangeAccent,
+  ),
+  Lesson(
+    title: 'Number Counting',
+    description: 'Practice counting numbers interactively.',
+    color: Colors.lightGreen,
+  ),
+  Lesson(
+    title: 'Colors and Shapes',
+    description: 'Discover colors and shapes through games.',
+    color: Colors.purpleAccent,
+  ),
+];
+
+class HomePage extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Kids Educational Platform'),
+      ),
+      body: ListView.builder(
+        itemCount: lessons.length,
+        itemBuilder: (context, index) {
+          final lesson = lessons[index];
+          return Card(
+            margin: EdgeInsets.all(10),
+            child: ListTile(
+              leading: Icon(Icons.school, size: 40, color: lesson.color),
+              title: Text(lesson.title, style: TextStyle(fontSize: 20)),
+              subtitle: Text(lesson.description),
+              trailing: Icon(Icons.arrow_forward),
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => LessonDetailPage(lesson: lesson),
+                  ),
+                );
+              },
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class Lesson {
+  final String title;
+  final String description;
+  final Color color;
+
+  Lesson({required this.title, required this.description, required this.color});
+}
+
+class LessonDetailPage extends StatelessWidget {
+  final Lesson lesson;
+
+  LessonDetailPage({required this.lesson});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(lesson.title),
+      ),
+      body: Padding(
+        padding: EdgeInsets.all(16.0),
+        child: Column(
+          children: [
+            Text(
+              lesson.description,
+              style: TextStyle(fontSize: 18),
+            ),
+            SizedBox(height: 20),
+            ElevatedButton.icon(
+              icon: Icon(Icons.play_arrow),
+              label: Text('Start Interactive Lesson'),
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => InteractiveLessonPage(lessonTitle: lesson.title),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class InteractiveLessonPage extends StatefulWidget {
+  final String lessonTitle;
+
+  InteractiveLessonPage({required this.lessonTitle});
+
+  @override
+  _InteractiveLessonPageState createState() => _InteractiveLessonPageState();
+}
+
+class _InteractiveLessonPageState extends State<InteractiveLessonPage> {
+  int score = 0;
+  int questionIndex = 0;
+
+  final Map<String, List<Question>> questionsMap = {
+    'Alphabet Learning': [
+      Question(questionText:'What is the first letter of the alphabet?', options:['A','B','C'], correctOptionIndex:0),
+      Question(questionText:'Which letter comes after A?', options:['B','C','D'], correctOptionIndex:0),
+    ],
+    'Number Counting': [
+      Question(questionText:'What is 2 + 2?', options:['3','4','5'], correctOptionIndex:1),
+      Question(questionText:'Count to five.', options:['1','2','3','4','5'], correctOptionIndex:-1), // Special case for counting
+    ],
+    'Colors and Shapes': [
+      Question(questionText:'What color is the sky?', options:['Blue','Green','Red'], correctOptionIndex:0),
+      Question(questionText:'Which shape has three sides?', options:['Square','Triangle','Circle'], correctOptionIndex:1),
+    ],
+  };
+
+  List<Question> get currentQuestions => questionsMap[widget.lessonTitle] ?? [];
+
+  void answerQuestion(int selectedOptionIndex) {
+    if (currentQuestions.isEmpty) return;
+
+    final currentQuestion = currentQuestions[questionIndex];
+
+    if (currentQuestion.correctOptionIndex == selectedOptionIndex) {
+      setState(() {
+        score++;
+      });
+    }
+
+    if (questionIndex < currentQuestions.length -1) {
+      setState(() {
+        questionIndex++;
+      });
+    } else {
+      showDialog(
+        context:this.context,
+        builder:(context)=>AlertDialog(
+          title : Text('Congratulations!'),
+          content : Text('Your score is $score out of ${currentQuestions.length}.'),
+          actions:[
+            TextButton(onPressed : (){
+              Navigator.pop(context);
+              Navigator.pop(context);
+            }, child : Text('Back to Lessons'))
+          ]
+        )
+      );
+    }
+  }
+
+@override
+Widget build(BuildContext context) {
+return Scaffold(
+appBar : AppBar(title : Text(widget.lessonTitle)),
+body : currentQuestions.isEmpty ? Center(child : Text('No questions available.')) :
+Padding(padding : EdgeInsets.all(16.0), child : Column(crossAxisAlignment : CrossAxisAlignment.stretch, children:[
+Text('Question ${questionIndex +1} of ${currentQuestions.length}', style : TextStyle(fontSize :18)),
+SizedBox(height :10),
+Text(currentQuestions[questionIndex].questionText, style : TextStyle(fontSize :22, fontWeight : FontWeight.bold)),
+SizedBox(height :20),
+...currentQuestions[questionIndex].options.asMap().entries.map((entry){
+int idx=entry.key;
+String option=entry.value;
+return ElevatedButton(onPressed : ()=>answerQuestion(idx), child : Text(option));
+}).toList()
+]))
+);
+}
+}
+
+class Question{
+final String questionText;
+final List<String> options;
+final int correctOptionIndex;
+
+Question({required this.questionText, required this.options, required this.correctOptionIndex});
+}
